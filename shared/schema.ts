@@ -1,0 +1,42 @@
+import { pgTable, text, serial, integer, boolean, timestamp } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+export const dishes = pgTable("dishes", {
+  id: serial("id").primaryKey(),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  price: integer("price").notNull(), // Price in cents
+  totalPortions: integer("total_portions").notNull().default(5),
+  availablePortions: integer("available_portions").notNull().default(5),
+  cuisine: text("cuisine").notNull(),
+  chefName: text("chef_name").notNull(),
+  chefLocation: text("chef_location").notNull().default("Downtown Area"),
+  imageUrl: text("image_url"),
+  isActive: boolean("is_active").notNull().default(true),
+});
+
+export const reservations = pgTable("reservations", {
+  id: serial("id").primaryKey(),
+  dishId: integer("dish_id").notNull(),
+  buyerName: text("buyer_name").notNull(),
+  buyerPhone: text("buyer_phone").notNull(),
+  pickupTime: text("pickup_time").notNull(),
+  status: text("status").notNull().default("confirmed"), // confirmed, completed, cancelled
+});
+
+export const insertDishSchema = createInsertSchema(dishes).omit({
+  id: true,
+  availablePortions: true,
+  isActive: true,
+});
+
+export const insertReservationSchema = createInsertSchema(reservations).omit({
+  id: true,
+  status: true,
+});
+
+export type InsertDish = z.infer<typeof insertDishSchema>;
+export type Dish = typeof dishes.$inferSelect;
+export type InsertReservation = z.infer<typeof insertReservationSchema>;
+export type Reservation = typeof reservations.$inferSelect;

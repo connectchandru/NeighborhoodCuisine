@@ -1,0 +1,101 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: hsl(0, 0%, 100%);
+  --foreground: hsl(210, 40%, 8%);
+  --muted: hsl(210, 40%, 96%);
+  --muted-foreground: hsl(215, 16%, 47%);
+  --popover: hsl(0, 0%, 100%);
+  --popover-foreground: hsl(210, 40%, 8%);
+  --card: hsl(0, 0%, 100%);
+  --card-foreground: hsl(210, 40%, 8%);
+  --border: hsl(214, 32%, 91%);
+  --input: hsl(214, 32%, 91%);
+  --primary: hsl(0, 66%, 70%);
+  --primary-foreground: hsl(0, 0%, 100%);
+  --secondary: hsl(174, 58%, 51%);
+  --secondary-foreground: hsl(0, 0%, 100%);
+  --accent: hsl(51, 100%, 70%);
+  --accent-foreground: hsl(210, 40%, 8%);
+  --destructive: hsl(0, 84%, 60%);
+  --destructive-foreground: hsl(0, 0%, 100%);
+  --ring: hsl(0, 66%, 70%);
+  --radius: 0.5rem;
+  --neutral: hsl(210, 29%, 24%);
+  --success: hsl(145, 63%, 42%);
+  --warning: hsl(37, 91%, 50%);
+  --error: hsl(0, 84%, 60%);
+}
+
+.dark {
+  --background: hsl(240, 10%, 4%);
+  --foreground: hsl(0, 0%, 95%);
+  --muted: hsl(240, 3%, 16%);
+  --muted-foreground: hsl(240, 5%, 65%);
+  --popover: hsl(240, 10%, 4%);
+  --popover-foreground: hsl(0, 0%, 95%);
+  --card: hsl(240, 10%, 4%);
+  --card-foreground: hsl(0, 0%, 95%);
+  --border: hsl(240, 3%, 16%);
+  --input: hsl(240, 3%, 16%);
+  --primary: hsl(0, 66%, 70%);
+  --primary-foreground: hsl(0, 0%, 100%);
+  --secondary: hsl(174, 58%, 51%);
+  --secondary-foreground: hsl(0, 0%, 100%);
+  --accent: hsl(51, 100%, 70%);
+  --accent-foreground: hsl(210, 40%, 8%);
+  --destructive: hsl(0, 84%, 60%);
+  --destructive-foreground: hsl(0, 0%, 100%);
+  --ring: hsl(0, 66%, 70%);
+  --radius: 0.5rem;
+  --neutral: hsl(210, 29%, 24%);
+  --success: hsl(145, 63%, 42%);
+  --warning: hsl(37, 91%, 50%);
+  --error: hsl(0, 84%, 60%);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply font-sans antialiased bg-background text-foreground;
+  }
+}
+
+@layer utilities {
+  .text-neutral {
+    color: hsl(210, 29%, 24%);
+  }
+  
+  .bg-neutral {
+    background-color: hsl(210, 29%, 24%);
+  }
+  
+  .text-success {
+    color: hsl(145, 63%, 42%);
+  }
+  
+  .bg-success {
+    background-color: hsl(145, 63%, 42%);
+  }
+  
+  .text-warning {
+    color: hsl(37, 91%, 50%);
+  }
+  
+  .bg-warning {
+    background-color: hsl(37, 91%, 50%);
+  }
+  
+  .text-error {
+    color: hsl(0, 84%, 60%);
+  }
+  
+  .bg-error {
+    background-color: hsl(0, 84%, 60%);
+  }
+}
