@@ -20,14 +20,16 @@ This is a full-stack food marketplace application built with React, Express.js, 
 - **Runtime**: Node.js with ES modules
 - **Database**: PostgreSQL with Drizzle ORM
 - **Database Provider**: Neon serverless PostgreSQL
+- **Storage**: DatabaseStorage class implementing IStorage interface
 - **API Design**: RESTful API with JSON responses
 - **Session Management**: Express sessions with PostgreSQL store
 
 ### Database Schema
-- **dishes**: Stores dish information including name, description, price, portions, chef details
+- **dishes**: Stores dish information including name, description, price, portions, chef details, seller ID, and email
 - **reservations**: Stores reservation details linking buyers to dishes
 - **Primary Keys**: Auto-incrementing serial IDs
 - **Relationships**: Foreign key from reservations to dishes
+- **Validation**: Unique constraint on chef email to prevent duplicate sellers
 
 ## Key Components
 
@@ -93,6 +95,8 @@ This is a full-stack food marketplace application built with React, Express.js, 
 Changelog:
 - July 07, 2025. Initial setup of food marketplace with tabs
 - July 07, 2025. Added one-dish-per-seller restriction and 2-second toast timing
+- July 07, 2025. Added seller ID and email fields with email-based duplicate prevention
+- July 07, 2025. Migrated from in-memory storage to PostgreSQL database
 ```
 
 ## User Preferences

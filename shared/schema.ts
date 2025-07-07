@@ -36,6 +36,7 @@ export const insertDishSchema = createInsertSchema(dishes)
   .extend({
     chefEmail: z.string().email("Please enter a valid email address"),
     sellerId: z.string().min(1, "Seller ID is required"),
+    totalPortions: z.number().min(1).max(5).default(5),
   });
 
 export const insertReservationSchema = createInsertSchema(reservations).omit({

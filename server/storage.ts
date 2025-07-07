@@ -1,4 +1,6 @@
 import { dishes, reservations, type Dish, type InsertDish, type Reservation, type InsertReservation } from "@shared/schema";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 
 export interface IStorage {
   // Dish operations
@@ -40,7 +42,10 @@ export class MemStorage implements IStorage {
     const dish: Dish = {
       ...insertDish,
       id,
-      availablePortions: insertDish.totalPortions,
+      totalPortions: insertDish.totalPortions || 5,
+      availablePortions: insertDish.totalPortions || 5,
+      chefLocation: insertDish.chefLocation || "Downtown Area",
+      imageUrl: insertDish.imageUrl || null,
       isActive: true,
     };
     this.dishes.set(id, dish);
@@ -85,4 +90,67 @@ export class MemStorage implements IStorage {
   }
 }
 
-export const storage = new MemStorage();
+export class DatabaseStorage implements IStorage {
+  async getAllDishes(): Promise<Dish[]> {
+    const result = await db.select().from(dishes).where(eq(dishes.isActive, true));
+    return result;
+  }
+
+  async getDishById(id: number): Promise<Dish | undefined> {
+    const [dish] = await db.select().from(dishes).where(eq(dishes.id, id));
+    return dish || undefined;
+  }
+
+  async createDish(insertDish: InsertDish): Promise<Dish> {
+    const [dish] = await db
+      .insert(dishes)
+      .values({
+        ...insertDish,
+        availablePortions: insertDish.totalPortions,
+        isActive: true,
+      })
+      .returning();
+    return dish;
+  }
+
+  async updateDishPortions(id: number, availablePortions: number): Promise<Dish | undefined> {
+    const [dish] = await db
+      .update(dishes)
+      .set({ availablePortions })
+      .where(eq(dishes.id, id))
+      .returning();
+    return dish || undefined;
+  }
+
+  async deleteDish(id: number): Promise<boolean> {
+    const [dish] = await db
+      .update(dishes)
+      .set({ isActive: false })
+      .where(eq(dishes.id, id))
+      .returning();
+    return !!dish;
+  }
+
+  async createReservation(insertReservation: InsertReservation): Promise<Reservation> {
+    const [reservation] = await db
+      .insert(reservations)
+      .values({
+        ...insertReservation,
+        status: "confirmed",
+      })
+      .returning();
+    return reservation;
+  }
+
+  async getReservationsByDish(dishId: number): Promise<Reservation[]> {
+    const result = await db.select().from(reservations).where(eq(reservations.dishId, dishId));
+    return result;
+  }
+
+  async getAllReservations(): Promise<Reservation[]> {
+    const result = await db.select().from(reservations);
+    return result;
+  }
+}
+
+export const storage = new DatabaseStorage();
