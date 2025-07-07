@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -26,9 +26,12 @@ import {
   Edit, 
   Trash2, 
   Plus,
-  Search
+  Search,
+  Navigation,
+  RotateCcw
 } from "lucide-react";
 import { z } from "zod";
+import { getCurrentLocation, calculateDistance, sortByDistance as sortDishesByDistance, getAddressFromCoordinates } from "@/lib/geolocation";
 
 export default function Marketplace() {
   const [selectedDish, setSelectedDish] = useState<Dish | null>(null);
@@ -36,8 +39,37 @@ export default function Marketplace() {
   const [searchTerm, setSearchTerm] = useState("");
   const [cuisineFilter, setCuisineFilter] = useState("all");
   const [priceFilter, setPriceFilter] = useState("all");
+  const [userLocation, setUserLocation] = useState<{ lat: number; lon: number } | null>(null);
+  const [locationPermission, setLocationPermission] = useState<'granted' | 'denied' | 'prompt' | 'loading'>('prompt');
+  const [sortByDistance, setSortByDistance] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
+
+  // Handle geolocation on component mount
+  useEffect(() => {
+    requestLocationPermission();
+  }, []);
+
+  const requestLocationPermission = async () => {
+    try {
+      setLocationPermission('loading');
+      const position = await getCurrentLocation();
+      setUserLocation({
+        lat: position.coords.latitude,
+        lon: position.coords.longitude
+      });
+      setLocationPermission('granted');
+      
+      toast({
+        title: "Location enabled",
+        description: "Now showing distances to dishes near you",
+        duration: 3000
+      });
+    } catch (error) {
+      setLocationPermission('denied');
+      console.error('Location permission denied:', error);
+    }
+  };
 
   // Fetch dishes
   const { data: dishes = [], isLoading } = useQuery<Dish[]>({
@@ -116,6 +148,8 @@ export default function Marketplace() {
       cuisine: "",
       chefName: "",
       chefLocation: "Downtown Area",
+      latitude: undefined,
+      longitude: undefined,
       sellerId: "",
       chefEmail: "",
       imageUrl: "",
@@ -142,6 +176,37 @@ export default function Marketplace() {
     createDishMutation.mutate({ ...data, price: priceInCents });
   };
 
+  const handleGetLocation = async () => {
+    try {
+      const position = await getCurrentLocation();
+      dishForm.setValue('latitude', position.coords.latitude);
+      dishForm.setValue('longitude', position.coords.longitude);
+      
+      // Try to get a readable address
+      try {
+        const address = await getAddressFromCoordinates(
+          position.coords.latitude, 
+          position.coords.longitude
+        );
+        dishForm.setValue('chefLocation', address);
+      } catch (error) {
+        console.error('Failed to get address:', error);
+      }
+      
+      toast({
+        title: "Location captured",
+        description: "Your location has been added to help buyers find you",
+        duration: 2000
+      });
+    } catch (error) {
+      toast({
+        title: "Location access denied",
+        description: "Unable to get your location. You can still add your dish manually.",
+        variant: "destructive"
+      });
+    }
+  };
+
   const onSubmitReservation = (data: InsertReservation & { buyerName: string; buyerPhone: string; pickupTime: string }) => {
     createReservationMutation.mutate(data);
   };
@@ -158,26 +223,46 @@ export default function Marketplace() {
     return { text: "Available", color: "bg-success" };
   };
 
-  // Filter dishes based on search and filter criteria
-  const filteredDishes = dishes.filter((dish) => {
-    // Search filter
-    const matchesSearch = dish.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         dish.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         dish.chefName.toLowerCase().includes(searchTerm.toLowerCase());
-    
-    // Cuisine filter
-    const matchesCuisine = cuisineFilter === "all" || 
-                          dish.cuisine.toLowerCase().includes(cuisineFilter.toLowerCase());
-    
-    // Price filter
-    const priceInDollars = dish.price / 100;
-    const matchesPrice = priceFilter === "all" ||
-                        (priceFilter === "under15" && priceInDollars < 15) ||
-                        (priceFilter === "15-25" && priceInDollars >= 15 && priceInDollars <= 25) ||
-                        (priceFilter === "over25" && priceInDollars > 25);
-    
-    return matchesSearch && matchesCuisine && matchesPrice;
-  });
+  // Filter and sort dishes based on search, filter criteria, and location
+  const filteredAndSortedDishes = (() => {
+    // First, filter dishes
+    const filtered = dishes.filter((dish) => {
+      // Search filter
+      const matchesSearch = dish.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                           dish.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                           dish.chefName.toLowerCase().includes(searchTerm.toLowerCase());
+      
+      // Cuisine filter
+      const matchesCuisine = cuisineFilter === "all" || 
+                            dish.cuisine.toLowerCase().includes(cuisineFilter.toLowerCase());
+      
+      // Price filter
+      const priceInDollars = dish.price / 100;
+      const matchesPrice = priceFilter === "all" ||
+                          (priceFilter === "under15" && priceInDollars < 15) ||
+                          (priceFilter === "15-25" && priceInDollars >= 15 && priceInDollars <= 25) ||
+                          (priceFilter === "over25" && priceInDollars > 25);
+      
+      return matchesSearch && matchesCuisine && matchesPrice;
+    });
+
+    // Then, sort by distance if user location is available and sorting is enabled
+    if (sortByDistance && userLocation) {
+      return sortDishesByDistance(filtered, userLocation.lat, userLocation.lon);
+    }
+
+    // Add distance information even if not sorting
+    if (userLocation) {
+      return filtered.map(dish => ({
+        ...dish,
+        distance: dish.latitude && dish.longitude 
+          ? calculateDistance(userLocation.lat, userLocation.lon, dish.latitude, dish.longitude)
+          : undefined
+      }));
+    }
+
+    return filtered;
+  })();
 
   if (isLoading) {
     return (
@@ -283,16 +368,51 @@ export default function Marketplace() {
               </Select>
             </div>
 
+            {/* Location Controls */}
+            {userLocation && (
+              <div className="flex items-center gap-4 bg-green-50 border border-green-200 p-3 rounded-lg">
+                <Navigation className="h-4 w-4 text-green-600" />
+                <span className="text-green-800 text-sm font-medium">Location enabled</span>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setSortByDistance(!sortByDistance)}
+                  className={sortByDistance ? "bg-green-100 border-green-300" : ""}
+                >
+                  {sortByDistance ? "Distance Sorted" : "Sort by Distance"}
+                </Button>
+              </div>
+            )}
+
+            {locationPermission === 'denied' && (
+              <div className="flex items-center justify-between gap-4 bg-yellow-50 border border-yellow-200 p-3 rounded-lg">
+                <div className="flex items-center gap-2">
+                  <MapPin className="h-4 w-4 text-yellow-600" />
+                  <span className="text-yellow-800 text-sm">Enable location to see distances to dishes</span>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={requestLocationPermission}
+                  disabled={locationPermission === 'loading'}
+                >
+                  <RotateCcw className="h-3 w-3 mr-1" />
+                  {locationPermission === 'loading' ? 'Getting Location...' : 'Enable Location'}
+                </Button>
+              </div>
+            )}
+
             {/* Results Count */}
             {dishes.length > 0 && (
               <div className="text-sm text-gray-600">
-                Showing {filteredDishes.length} of {dishes.length} dishes
+                Showing {filteredAndSortedDishes.length} of {dishes.length} dishes
+                {sortByDistance && userLocation && " (sorted by distance)"}
               </div>
             )}
 
             {/* Dishes Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {filteredDishes.length === 0 ? (
+              {filteredAndSortedDishes.length === 0 ? (
                 <div className="col-span-full text-center py-12">
                   <UtensilsCrossed className="h-16 w-16 text-gray-300 mx-auto mb-4" />
                   <h3 className="text-lg font-medium text-gray-600 mb-2">
@@ -303,7 +423,7 @@ export default function Marketplace() {
                   </p>
                 </div>
               ) : (
-                filteredDishes.map((dish) => {
+                filteredAndSortedDishes.map((dish: any) => {
                   const status = getAvailabilityStatus(dish);
                   return (
                     <Card key={dish.id} className="overflow-hidden hover:shadow-md transition-shadow">
@@ -335,8 +455,14 @@ export default function Marketplace() {
                             <span className="text-gray-300">•</span>
                             <span>{dish.chefLocation}</span>
                           </div>
-                          <div className="text-xs text-gray-400">
-                            Seller ID: {dish.sellerId}
+                          <div className="flex items-center justify-between text-xs text-gray-400">
+                            <span>Seller ID: {dish.sellerId}</span>
+                            {dish.distance !== undefined && (
+                              <div className="flex items-center space-x-1 text-green-600">
+                                <Navigation className="h-3 w-3" />
+                                <span>{dish.distance} miles</span>
+                              </div>
+                            )}
                           </div>
                         </div>
                         <div className="flex justify-between items-center">
@@ -540,6 +666,34 @@ export default function Marketplace() {
                             <FormLabel>Email Address</FormLabel>
                             <FormControl>
                               <Input type="email" placeholder="Enter your email" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={dishForm.control}
+                        name="chefLocation"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Your Location</FormLabel>
+                            <FormControl>
+                              <div className="flex gap-2">
+                                <Input 
+                                  placeholder="Enter your address or neighborhood" 
+                                  {...field}
+                                />
+                                <Button
+                                  type="button"
+                                  variant="outline"
+                                  onClick={handleGetLocation}
+                                  className="shrink-0"
+                                >
+                                  <Navigation className="h-4 w-4 mr-1" />
+                                  Auto-detect
+                                </Button>
+                              </div>
                             </FormControl>
                             <FormMessage />
                           </FormItem>

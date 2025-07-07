@@ -25,19 +25,21 @@ This is a full-stack food marketplace application built with React, Express.js, 
 - **Session Management**: Express sessions with PostgreSQL store
 
 ### Database Schema
-- **dishes**: Stores dish information including name, description, price, portions, chef details, seller ID, and email
+- **dishes**: Stores dish information including name, description, price, portions, chef details, seller ID, email, and location coordinates
 - **reservations**: Stores reservation details linking buyers to dishes
 - **Primary Keys**: Auto-incrementing serial IDs
 - **Relationships**: Foreign key from reservations to dishes
 - **Validation**: Unique constraints on both seller ID and chef email to prevent duplicate sellers
+- **Geolocation**: Latitude and longitude fields for proximity-based search and distance calculations
 
 ## Key Components
 
 ### Frontend Components
-- **Marketplace Page**: Main interface for browsing dishes and making reservations
+- **Marketplace Page**: Main interface for browsing dishes and making reservations with geolocation features
 - **UI Components**: Comprehensive set of shadcn/ui components (buttons, cards, forms, dialogs, etc.)
-- **Form Management**: Integrated form handling with validation
+- **Form Management**: Integrated form handling with validation and location capture
 - **Toast Notifications**: User feedback system
+- **Geolocation Services**: Distance calculation, location detection, and proximity-based sorting
 
 ### Backend Components
 - **Route Handlers**: API endpoints for dishes and reservations
@@ -97,6 +99,7 @@ Changelog:
 - July 07, 2025. Added one-dish-per-seller restriction and 2-second toast timing
 - July 07, 2025. Added seller ID and email fields with email-based duplicate prevention
 - July 07, 2025. Migrated from in-memory storage to PostgreSQL database
+- July 07, 2025. Implemented geolocation features with distance calculation, location capture, and proximity-based sorting
 ```
 
 ## User Preferences
