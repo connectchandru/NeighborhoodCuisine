@@ -21,11 +21,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const dishData = insertDishSchema.parse(req.body);
       
-      // Check if chef already has a dish (using email)
+      // Check if seller ID or email already exists
       const existingDishes = await storage.getAllDishes();
-      const existingDish = existingDishes.find(dish => dish.chefEmail === dishData.chefEmail);
-      if (existingDish) {
-        return res.status(400).json({ message: "One seller can add only one dish" });
+      const existingEmail = existingDishes.find(dish => dish.chefEmail === dishData.chefEmail);
+      const existingSellerId = existingDishes.find(dish => dish.sellerId === dishData.sellerId);
+      
+      if (existingEmail) {
+        return res.status(400).json({ message: "A seller with this email already exists" });
+      }
+      
+      if (existingSellerId) {
+        return res.status(400).json({ message: "This seller ID is already taken" });
       }
       
       const dish = await storage.createDish(dishData);

@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, unique } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -12,8 +12,8 @@ export const dishes = pgTable("dishes", {
   cuisine: text("cuisine").notNull(),
   chefName: text("chef_name").notNull(),
   chefLocation: text("chef_location").notNull().default("Downtown Area"),
-  sellerId: text("seller_id").notNull(),
-  chefEmail: text("chef_email").notNull(),
+  sellerId: text("seller_id").notNull().unique(),
+  chefEmail: text("chef_email").notNull().unique(),
   imageUrl: text("image_url"),
   isActive: boolean("is_active").notNull().default(true),
 });

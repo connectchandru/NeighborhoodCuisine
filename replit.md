@@ -29,7 +29,7 @@ This is a full-stack food marketplace application built with React, Express.js, 
 - **reservations**: Stores reservation details linking buyers to dishes
 - **Primary Keys**: Auto-incrementing serial IDs
 - **Relationships**: Foreign key from reservations to dishes
-- **Validation**: Unique constraint on chef email to prevent duplicate sellers
+- **Validation**: Unique constraints on both seller ID and chef email to prevent duplicate sellers
 
 ## Key Components
 
