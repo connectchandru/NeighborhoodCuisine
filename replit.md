@@ -91,7 +91,8 @@ This is a full-stack food marketplace application built with React, Express.js, 
 
 ```
 Changelog:
-- July 07, 2025. Initial setup
+- July 07, 2025. Initial setup of food marketplace with tabs
+- July 07, 2025. Added one-dish-per-seller restriction and 2-second toast timing
 ```
 
 ## User Preferences

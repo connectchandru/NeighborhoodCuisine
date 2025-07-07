@@ -49,7 +49,11 @@ export default function Marketplace() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/dishes'] });
-      toast({ title: "Success", description: "Dish added successfully!" });
+      toast({ 
+        title: "Success", 
+        description: "Dish added successfully!",
+        duration: 2000 
+      });
       dishForm.reset();
     },
     onError: () => {
@@ -65,7 +69,11 @@ export default function Marketplace() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/dishes'] });
-      toast({ title: "Success", description: "Reservation confirmed! You'll receive pickup details soon." });
+      toast({ 
+        title: "Success", 
+        description: "Reservation confirmed! You'll receive pickup details soon.",
+        duration: 2000
+      });
       setReservationDialogOpen(false);
       reservationForm.reset();
     },
@@ -120,6 +128,18 @@ export default function Marketplace() {
   });
 
   const onSubmitDish = (data: InsertDish) => {
+    // Check if the chef has already added a dish
+    const existingDish = dishes.find(dish => dish.chefName === data.chefName);
+    if (existingDish) {
+      toast({ 
+        title: "Limit Reached", 
+        description: "One seller can add only one dish", 
+        variant: "destructive",
+        duration: 3000
+      });
+      return;
+    }
+
     const priceInCents = Math.round(data.price * 100);
     createDishMutation.mutate({ ...data, price: priceInCents });
   };
@@ -380,7 +400,7 @@ export default function Marketplace() {
                                     placeholder="15.00"
                                     className="pl-8"
                                     {...field}
-                                    onChange={(e) => field.onChange(parseFloat(e.target.value))}
+                                    onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
                                   />
                                 </div>
                               </FormControl>
@@ -464,7 +484,13 @@ export default function Marketplace() {
                           <FormItem>
                             <FormLabel>Image URL (optional)</FormLabel>
                             <FormControl>
-                              <Input placeholder="https://example.com/image.jpg" {...field} />
+                              <Input 
+                                placeholder="https://example.com/image.jpg" 
+                                value={field.value || ""} 
+                                onChange={field.onChange}
+                                onBlur={field.onBlur}
+                                name={field.name}
+                              />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
