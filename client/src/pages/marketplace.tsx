@@ -33,6 +33,9 @@ import { z } from "zod";
 export default function Marketplace() {
   const [selectedDish, setSelectedDish] = useState<Dish | null>(null);
   const [reservationDialogOpen, setReservationDialogOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [cuisineFilter, setCuisineFilter] = useState("all");
+  const [priceFilter, setPriceFilter] = useState("all");
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
@@ -155,6 +158,27 @@ export default function Marketplace() {
     return { text: "Available", color: "bg-success" };
   };
 
+  // Filter dishes based on search and filter criteria
+  const filteredDishes = dishes.filter((dish) => {
+    // Search filter
+    const matchesSearch = dish.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         dish.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         dish.chefName.toLowerCase().includes(searchTerm.toLowerCase());
+    
+    // Cuisine filter
+    const matchesCuisine = cuisineFilter === "all" || 
+                          dish.cuisine.toLowerCase().includes(cuisineFilter.toLowerCase());
+    
+    // Price filter
+    const priceInDollars = dish.price / 100;
+    const matchesPrice = priceFilter === "all" ||
+                        (priceFilter === "under15" && priceInDollars < 15) ||
+                        (priceFilter === "15-25" && priceInDollars >= 15 && priceInDollars <= 25) ||
+                        (priceFilter === "over25" && priceInDollars > 25);
+    
+    return matchesSearch && matchesCuisine && matchesPrice;
+  });
+
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -228,9 +252,11 @@ export default function Marketplace() {
                 <Input 
                   placeholder="Search dishes..."
                   className="pl-10"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
                 />
               </div>
-              <Select>
+              <Select value={cuisineFilter} onValueChange={setCuisineFilter}>
                 <SelectTrigger className="w-full sm:w-48">
                   <SelectValue placeholder="All Cuisines" />
                 </SelectTrigger>
@@ -240,9 +266,11 @@ export default function Marketplace() {
                   <SelectItem value="asian">Asian</SelectItem>
                   <SelectItem value="mexican">Mexican</SelectItem>
                   <SelectItem value="indian">Indian</SelectItem>
+                  <SelectItem value="american">American</SelectItem>
+                  <SelectItem value="middle eastern">Middle Eastern</SelectItem>
                 </SelectContent>
               </Select>
-              <Select>
+              <Select value={priceFilter} onValueChange={setPriceFilter}>
                 <SelectTrigger className="w-full sm:w-48">
                   <SelectValue placeholder="All Prices" />
                 </SelectTrigger>
@@ -255,16 +283,27 @@ export default function Marketplace() {
               </Select>
             </div>
 
+            {/* Results Count */}
+            {dishes.length > 0 && (
+              <div className="text-sm text-gray-600">
+                Showing {filteredDishes.length} of {dishes.length} dishes
+              </div>
+            )}
+
             {/* Dishes Grid */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {dishes.length === 0 ? (
+              {filteredDishes.length === 0 ? (
                 <div className="col-span-full text-center py-12">
                   <UtensilsCrossed className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-                  <h3 className="text-lg font-medium text-gray-600 mb-2">No dishes available</h3>
-                  <p className="text-gray-500">Check back soon for delicious home-cooked meals!</p>
+                  <h3 className="text-lg font-medium text-gray-600 mb-2">
+                    {dishes.length === 0 ? "No dishes available" : "No dishes match your search"}
+                  </h3>
+                  <p className="text-gray-500">
+                    {dishes.length === 0 ? "Check back soon for delicious home-cooked meals!" : "Try adjusting your search or filters"}
+                  </p>
                 </div>
               ) : (
-                dishes.map((dish) => {
+                filteredDishes.map((dish) => {
                   const status = getAvailabilityStatus(dish);
                   return (
                     <Card key={dish.id} className="overflow-hidden hover:shadow-md transition-shadow">
