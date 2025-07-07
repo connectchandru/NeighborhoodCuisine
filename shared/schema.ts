@@ -12,6 +12,8 @@ export const dishes = pgTable("dishes", {
   cuisine: text("cuisine").notNull(),
   chefName: text("chef_name").notNull(),
   chefLocation: text("chef_location").notNull().default("Downtown Area"),
+  sellerId: text("seller_id").notNull(),
+  chefEmail: text("chef_email").notNull(),
   imageUrl: text("image_url"),
   isActive: boolean("is_active").notNull().default(true),
 });
@@ -25,11 +27,16 @@ export const reservations = pgTable("reservations", {
   status: text("status").notNull().default("confirmed"), // confirmed, completed, cancelled
 });
 
-export const insertDishSchema = createInsertSchema(dishes).omit({
-  id: true,
-  availablePortions: true,
-  isActive: true,
-});
+export const insertDishSchema = createInsertSchema(dishes)
+  .omit({
+    id: true,
+    availablePortions: true,
+    isActive: true,
+  })
+  .extend({
+    chefEmail: z.string().email("Please enter a valid email address"),
+    sellerId: z.string().min(1, "Seller ID is required"),
+  });
 
 export const insertReservationSchema = createInsertSchema(reservations).omit({
   id: true,

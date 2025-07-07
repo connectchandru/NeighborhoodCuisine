@@ -113,6 +113,8 @@ export default function Marketplace() {
       cuisine: "",
       chefName: "",
       chefLocation: "Downtown Area",
+      sellerId: "",
+      chefEmail: "",
       imageUrl: "",
     },
   });
@@ -287,11 +289,16 @@ export default function Marketplace() {
                           </Badge>
                         </div>
                         <p className="text-gray-600 text-sm line-clamp-2">{dish.description}</p>
-                        <div className="flex items-center space-x-2 text-sm text-gray-500">
-                          <User className="h-4 w-4" />
-                          <span>{dish.chefName}</span>
-                          <span className="text-gray-300">•</span>
-                          <span>{dish.chefLocation}</span>
+                        <div className="space-y-1">
+                          <div className="flex items-center space-x-2 text-sm text-gray-500">
+                            <User className="h-4 w-4" />
+                            <span>{dish.chefName}</span>
+                            <span className="text-gray-300">•</span>
+                            <span>{dish.chefLocation}</span>
+                          </div>
+                          <div className="text-xs text-gray-400">
+                            Seller ID: {dish.sellerId}
+                          </div>
                         </div>
                         <div className="flex justify-between items-center">
                           <div className="space-y-1">
@@ -456,14 +463,44 @@ export default function Marketplace() {
                         )}
                       />
 
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <FormField
+                          control={dishForm.control}
+                          name="chefName"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Your Name</FormLabel>
+                              <FormControl>
+                                <Input placeholder="Enter your name" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={dishForm.control}
+                          name="sellerId"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Seller ID</FormLabel>
+                              <FormControl>
+                                <Input placeholder="Enter your seller ID" {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
                       <FormField
                         control={dishForm.control}
-                        name="chefName"
+                        name="chefEmail"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Your Name</FormLabel>
+                            <FormLabel>Email Address</FormLabel>
                             <FormControl>
-                              <Input placeholder="Enter your name" {...field} />
+                              <Input type="email" placeholder="Enter your email" {...field} />
                             </FormControl>
                             <FormMessage />
                           </FormItem>

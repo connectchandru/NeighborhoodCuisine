@@ -21,9 +21,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const dishData = insertDishSchema.parse(req.body);
       
-      // Check if chef already has a dish
+      // Check if chef already has a dish (using email)
       const existingDishes = await storage.getAllDishes();
-      const existingDish = existingDishes.find(dish => dish.chefName === dishData.chefName);
+      const existingDish = existingDishes.find(dish => dish.chefEmail === dishData.chefEmail);
       if (existingDish) {
         return res.status(400).json({ message: "One seller can add only one dish" });
       }
