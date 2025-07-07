@@ -20,6 +20,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post("/api/dishes", async (req, res) => {
     try {
       const dishData = insertDishSchema.parse(req.body);
+      
+      // Check if chef already has a dish
+      const existingDishes = await storage.getAllDishes();
+      const existingDish = existingDishes.find(dish => dish.chefName === dishData.chefName);
+      if (existingDish) {
+        return res.status(400).json({ message: "One seller can add only one dish" });
+      }
+      
       const dish = await storage.createDish(dishData);
       res.status(201).json(dish);
     } catch (error) {

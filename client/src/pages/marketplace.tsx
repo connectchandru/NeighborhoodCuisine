@@ -45,6 +45,10 @@ export default function Marketplace() {
   const createDishMutation = useMutation({
     mutationFn: async (dishData: InsertDish) => {
       const response = await apiRequest('POST', '/api/dishes', dishData);
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to add dish');
+      }
       return response.json();
     },
     onSuccess: () => {
@@ -56,8 +60,9 @@ export default function Marketplace() {
       });
       dishForm.reset();
     },
-    onError: () => {
-      toast({ title: "Error", description: "Failed to add dish", variant: "destructive" });
+    onError: (error: any) => {
+      const errorMessage = error?.message || "Failed to add dish";
+      toast({ title: "Error", description: errorMessage, variant: "destructive" });
     }
   });
 
@@ -128,18 +133,6 @@ export default function Marketplace() {
   });
 
   const onSubmitDish = (data: InsertDish) => {
-    // Check if the chef has already added a dish
-    const existingDish = dishes.find(dish => dish.chefName === data.chefName);
-    if (existingDish) {
-      toast({ 
-        title: "Limit Reached", 
-        description: "One seller can add only one dish", 
-        variant: "destructive",
-        duration: 3000
-      });
-      return;
-    }
-
     const priceInCents = Math.round(data.price * 100);
     createDishMutation.mutate({ ...data, price: priceInCents });
   };
