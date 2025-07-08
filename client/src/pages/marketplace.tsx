@@ -243,6 +243,8 @@ export default function Marketplace() {
       cuisine: "",
       chefName: "",
       chefLocation: "",
+      chefAddress: "",
+      chefPhone: "",
       latitude: undefined,
       longitude: undefined,
       sellerId: "",
@@ -316,6 +318,8 @@ export default function Marketplace() {
       cuisine: dish.cuisine,
       chefName: dish.chefName,
       chefLocation: dish.chefLocation,
+      chefAddress: dish.chefAddress || "",
+      chefPhone: dish.chefPhone || "",
       latitude: dish.latitude,
       longitude: dish.longitude,
       sellerId: dish.sellerId,
@@ -799,6 +803,34 @@ export default function Marketplace() {
 
                       <FormField
                         control={dishForm.control}
+                        name="chefAddress"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Pickup Address</FormLabel>
+                            <FormControl>
+                              <Input {...field} placeholder="123 Main St, City, State 12345" />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={dishForm.control}
+                        name="chefPhone"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Contact Phone</FormLabel>
+                            <FormControl>
+                              <Input {...field} placeholder="(555) 123-4567" />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={dishForm.control}
                         name="chefLocation"
                         render={({ field }) => (
                           <FormItem>
@@ -950,11 +982,34 @@ export default function Marketplace() {
           </DialogHeader>
           {selectedDish && (
             <div className="space-y-4">
-              <div className="bg-gray-50 rounded-lg p-4">
+              <div className="bg-gray-50 rounded-lg p-4 mb-4">
                 <h4 className="font-semibold text-neutral">{selectedDish.name}</h4>
                 <p className="text-gray-600 text-sm">by {selectedDish.chefName}</p>
                 <p className="text-lg font-bold text-neutral mt-2">
                   ${(selectedDish.price / 100).toFixed(2)}
+                </p>
+              </div>
+              
+              {/* Pickup Information */}
+              <div className="bg-blue-50 border-l-4 border-blue-400 p-4 mb-4">
+                <h4 className="font-semibold text-blue-800 mb-2 flex items-center">
+                  📍 Pickup Information
+                </h4>
+                {selectedDish.chefAddress && (
+                  <p className="text-sm text-blue-700 mb-1">
+                    <span className="font-medium">Address:</span> {selectedDish.chefAddress}
+                  </p>
+                )}
+                {selectedDish.chefPhone && (
+                  <p className="text-sm text-blue-700 mb-1">
+                    <span className="font-medium">Phone:</span> {selectedDish.chefPhone}
+                  </p>
+                )}
+                <p className="text-sm text-blue-700">
+                  <span className="font-medium">Email:</span> {selectedDish.chefEmail}
+                </p>
+                <p className="text-xs text-blue-600 mt-2 italic">
+                  The chef will be contacted with your details after reservation
                 </p>
               </div>
               <Form {...reservationForm}>
@@ -1135,6 +1190,34 @@ export default function Marketplace() {
                     <FormLabel>Chef Name</FormLabel>
                     <FormControl>
                       <Input {...field} placeholder="Your name" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={editForm.control}
+                name="chefAddress"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Pickup Address</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder="123 Main St, City, State 12345" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={editForm.control}
+                name="chefPhone"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Contact Phone</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder="(555) 123-4567" />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

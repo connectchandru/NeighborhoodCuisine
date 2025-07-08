@@ -12,6 +12,8 @@ export const dishes = pgTable("dishes", {
   cuisine: text("cuisine").notNull(),
   chefName: text("chef_name").notNull(),
   chefLocation: text("chef_location").notNull(),
+  chefAddress: text("chef_address"), // Physical address for pickup
+  chefPhone: text("chef_phone"), // Contact number for coordination
   latitude: real("latitude"),
   longitude: real("longitude"),
   sellerId: text("seller_id").notNull().unique(),
