@@ -36,6 +36,8 @@ import { getCurrentLocation, calculateDistance, sortByDistance as sortDishesByDi
 export default function Marketplace() {
   const [selectedDish, setSelectedDish] = useState<Dish | null>(null);
   const [reservationDialogOpen, setReservationDialogOpen] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [dishToEdit, setDishToEdit] = useState<Dish | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [cuisineFilter, setCuisineFilter] = useState("all");
   const [priceFilter, setPriceFilter] = useState("all");
@@ -178,6 +180,24 @@ export default function Marketplace() {
     }
   });
 
+  // Update dish mutation
+  const updateDishMutation = useMutation({
+    mutationFn: async (data: { id: number; dish: InsertDish }) => {
+      const response = await apiRequest('PUT', `/api/dishes/${data.id}`, data.dish);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/dishes'] });
+      setEditDialogOpen(false);
+      setDishToEdit(null);
+      editForm.reset();
+      toast({ title: "Success", description: "Dish updated successfully" });
+    },
+    onError: () => {
+      toast({ title: "Error", description: "Failed to update dish", variant: "destructive" });
+    }
+  });
+
   // Form for adding dishes
   const dishForm = useForm<InsertDish>({
     resolver: zodResolver(insertDishSchema),
@@ -212,9 +232,36 @@ export default function Marketplace() {
     },
   });
 
+  // Form for editing dishes
+  const editForm = useForm<InsertDish>({
+    resolver: zodResolver(insertDishSchema),
+    defaultValues: {
+      name: "",
+      description: "",
+      price: 0,
+      totalPortions: 5,
+      cuisine: "",
+      chefName: "",
+      chefLocation: "",
+      latitude: undefined,
+      longitude: undefined,
+      sellerId: "",
+      chefEmail: "",
+    },
+  });
+
   const onSubmitDish = (data: InsertDish) => {
     const priceInCents = Math.round(data.price * 100);
     createDishMutation.mutate({ ...data, price: priceInCents });
+  };
+
+  const onSubmitEditDish = (data: InsertDish) => {
+    if (!dishToEdit) return;
+    const priceInCents = Math.round(data.price * 100);
+    updateDishMutation.mutate({ 
+      id: dishToEdit.id, 
+      dish: { ...data, price: priceInCents } 
+    });
   };
 
   const handleGetLocation = async () => {
@@ -256,6 +303,25 @@ export default function Marketplace() {
     setSelectedDish(dish);
     reservationForm.setValue('dishId', dish.id);
     setReservationDialogOpen(true);
+  };
+
+  const handleEditDish = (dish: Dish) => {
+    setDishToEdit(dish);
+    // Populate the edit form with existing dish data
+    editForm.reset({
+      name: dish.name,
+      description: dish.description,
+      price: dish.price / 100, // Convert cents back to dollars
+      totalPortions: dish.totalPortions,
+      cuisine: dish.cuisine,
+      chefName: dish.chefName,
+      chefLocation: dish.chefLocation,
+      latitude: dish.latitude,
+      longitude: dish.longitude,
+      sellerId: dish.sellerId,
+      chefEmail: dish.chefEmail,
+    });
+    setEditDialogOpen(true);
   };
 
   const getAvailabilityStatus = (dish: Dish) => {
@@ -845,7 +911,12 @@ export default function Marketplace() {
                               </div>
                             </div>
                             <div className="flex space-x-2">
-                              <Button variant="ghost" size="sm" className="text-secondary hover:text-secondary/80">
+                              <Button 
+                                variant="ghost" 
+                                size="sm" 
+                                className="text-secondary hover:text-secondary/80"
+                                onClick={() => handleEditDish(dish)}
+                              >
                                 <Edit className="h-3 w-3 mr-1" />
                                 Edit
                               </Button>
@@ -963,6 +1034,135 @@ export default function Marketplace() {
               </Form>
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Dish Dialog */}
+      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Edit Dish</DialogTitle>
+          </DialogHeader>
+          
+          <Form {...editForm}>
+            <form onSubmit={editForm.handleSubmit(onSubmitEditDish)} className="space-y-4">
+              <FormField
+                control={editForm.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Dish Name</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder="e.g., Grandma's Famous Lasagna" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={editForm.control}
+                name="description"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Description</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder="Describe your delicious dish..." />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="grid grid-cols-2 gap-4">
+                <FormField
+                  control={editForm.control}
+                  name="price"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Price ($)</FormLabel>
+                      <FormControl>
+                        <Input 
+                          type="number" 
+                          step="0.01" 
+                          {...field} 
+                          onChange={(e) => field.onChange(parseFloat(e.target.value))}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={editForm.control}
+                  name="totalPortions"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Total Portions</FormLabel>
+                      <FormControl>
+                        <Input 
+                          type="number" 
+                          {...field} 
+                          onChange={(e) => field.onChange(parseInt(e.target.value))}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <FormField
+                control={editForm.control}
+                name="cuisine"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Cuisine Type</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder="e.g., Italian, Mexican, Asian" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={editForm.control}
+                name="chefName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Chef Name</FormLabel>
+                    <FormControl>
+                      <Input {...field} placeholder="Your name" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="flex space-x-3">
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  onClick={() => setEditDialogOpen(false)}
+                  className="flex-1"
+                >
+                  Cancel
+                </Button>
+                <Button 
+                  type="submit" 
+                  className="flex-1 bg-primary hover:bg-primary/90"
+                  disabled={updateDishMutation.isPending}
+                >
+                  {updateDishMutation.isPending ? (
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                  ) : null}
+                  Update Dish
+                </Button>
+              </div>
+            </form>
+          </Form>
         </DialogContent>
       </Dialog>
     </div>

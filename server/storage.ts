@@ -7,6 +7,7 @@ export interface IStorage {
   getAllDishes(): Promise<Dish[]>;
   getDishById(id: number): Promise<Dish | undefined>;
   createDish(dish: InsertDish): Promise<Dish>;
+  updateDish(id: number, dish: InsertDish): Promise<Dish | undefined>;
   updateDishPortions(id: number, availablePortions: number): Promise<Dish | undefined>;
   deleteDish(id: number): Promise<boolean>;
   
@@ -111,6 +112,15 @@ export class DatabaseStorage implements IStorage {
       })
       .returning();
     return dish;
+  }
+
+  async updateDish(id: number, updatedDish: InsertDish): Promise<Dish | undefined> {
+    const [dish] = await db
+      .update(dishes)
+      .set(updatedDish)
+      .where(eq(dishes.id, id))
+      .returning();
+    return dish || undefined;
   }
 
   async updateDishPortions(id: number, availablePortions: number): Promise<Dish | undefined> {

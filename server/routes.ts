@@ -45,6 +45,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Update a dish
+  app.put("/api/dishes/:id", async (req, res) => {
+    try {
+      const dishId = parseInt(req.params.id);
+      const result = insertDishSchema.safeParse(req.body);
+      
+      if (!result.success) {
+        return res.status(400).json({ 
+          error: "Invalid input", 
+          details: result.error.issues 
+        });
+      }
+      
+      const updatedDish = await storage.updateDish(dishId, result.data);
+      
+      if (!updatedDish) {
+        return res.status(404).json({ error: "Dish not found" });
+      }
+      
+      res.json(updatedDish);
+    } catch (error: any) {
+      console.error("Update dish error:", error);
+      res.status(500).json({ error: "Failed to update dish" });
+    }
+  });
+
   // Delete a dish
   app.delete("/api/dishes/:id", async (req, res) => {
     try {
