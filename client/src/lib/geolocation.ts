@@ -47,8 +47,9 @@ export function getCurrentLocation(): Promise<GeolocationPosition> {
 // Get a short location name for header display
 export async function getShortLocationName(lat: number, lon: number): Promise<string> {
   try {
+    // Use higher zoom level for more detailed community information
     const response = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`
+      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=16&addressdetails=1`
     );
     
     if (!response.ok) {
@@ -56,20 +57,57 @@ export async function getShortLocationName(lat: number, lon: number): Promise<st
     }
     
     const data = await response.json();
+    console.log('Short location address data:', data.address); // Debug info
     
     if (data.address) {
-      // Prioritize neighborhood/suburb and city for a concise display
-      if (data.address.neighbourhood && (data.address.city || data.address.town)) {
-        return `${data.address.neighbourhood}, ${data.address.city || data.address.town}`;
+      // Try to find the best community identifier
+      const community = data.address.neighbourhood || 
+                       data.address.suburb || 
+                       data.address.hamlet || 
+                       data.address.quarter || 
+                       data.address.residential ||
+                       data.address.village;
+                       
+      const city = data.address.city || 
+                  data.address.town || 
+                  data.address.municipality ||
+                  data.address.county;
+
+      console.log('Community:', community, 'City:', city); // Debug info
+
+      // Display community and city if both are available
+      if (community && city && community !== city) {
+        return `${community}, ${city}`;
       }
-      if (data.address.suburb && (data.address.city || data.address.town)) {
-        return `${data.address.suburb}, ${data.address.city || data.address.town}`;
+      
+      // Special handling for towns/cities with counties (like Texas locations)
+      if (data.address.town && data.address.county) {
+        return `${data.address.town}, ${data.address.county}`;
       }
-      if (data.address.city || data.address.town || data.address.village) {
-        return data.address.city || data.address.town || data.address.village;
+      
+      // Handle city with county
+      if (data.address.city && data.address.county && data.address.city !== data.address.county) {
+        return `${data.address.city}, ${data.address.county}`;
       }
-      if (data.address.county) {
-        return data.address.county;
+      
+      // Special case: if we have a county and it's different from the city
+      if (data.address.county && city && data.address.county !== city) {
+        return city ? `${city}, ${data.address.county}` : data.address.county;
+      }
+      
+      // If only city is available, use it
+      if (city) {
+        return city;
+      }
+      
+      // If only community is available, use it
+      if (community) {
+        return community;
+      }
+      
+      // Try state/province as fallback
+      if (data.address.state || data.address.province) {
+        return data.address.state || data.address.province;
       }
     }
     
@@ -97,29 +135,42 @@ export async function getAddressFromCoordinates(lat: number, lon: number): Promi
     
     if (data.address) {
       const parts = [];
-      // For header display, prefer neighborhood and city for brevity
-      if (data.address.neighbourhood) parts.push(data.address.neighbourhood);
-      else if (data.address.suburb) parts.push(data.address.suburb);
       
-      if (data.address.city || data.address.town || data.address.village) {
-        parts.push(data.address.city || data.address.town || data.address.village);
-      } else if (data.address.county) {
+      // Find the best community/neighborhood identifier
+      const community = data.address.neighbourhood || 
+                       data.address.suburb || 
+                       data.address.hamlet || 
+                       data.address.quarter || 
+                       data.address.residential ||
+                       data.address.village;
+                       
+      const city = data.address.city || 
+                  data.address.town || 
+                  data.address.municipality;
+      
+      // Add road/street information if available
+      if (data.address.road) {
+        parts.push(data.address.road);
+      }
+      
+      // Add community information
+      if (community) {
+        parts.push(community);
+      }
+      
+      // Add city information
+      if (city && city !== community) {
+        parts.push(city);
+      } else if (data.address.county && !city) {
         parts.push(data.address.county);
       }
       
-      // If we have good parts, use them, otherwise fallback to more detailed address
-      if (parts.length > 0) {
-        return parts.join(', ');
+      // Add state for US addresses
+      if (data.address.state) {
+        parts.push(data.address.state);
       }
       
-      // Fallback for detailed address
-      if (data.address.house_number) parts.push(data.address.house_number);
-      if (data.address.road) parts.push(data.address.road);
-      if (data.address.neighbourhood) parts.push(data.address.neighbourhood);
-      if (data.address.city || data.address.town || data.address.village) {
-        parts.push(data.address.city || data.address.town || data.address.village);
-      }
-      return parts.join(', ') || data.display_name.split(',').slice(0, 3).join(',');
+      return parts.length > 0 ? parts.join(', ') : data.display_name.split(',').slice(0, 3).join(',');
     }
     
     return data.display_name?.split(',').slice(0, 3).join(',') || 'Unknown location';

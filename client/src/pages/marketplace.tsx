@@ -65,6 +65,7 @@ export default function Marketplace() {
       try {
         const locationName = await getShortLocationName(coords.lat, coords.lon);
         setUserLocationName(locationName);
+        console.log('Location detected:', locationName); // Debug info
       } catch (error) {
         console.error('Failed to get location name:', error);
         setUserLocationName("Your Location");
