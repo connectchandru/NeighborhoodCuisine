@@ -44,6 +44,43 @@ export function getCurrentLocation(): Promise<GeolocationPosition> {
   });
 }
 
+// Get a short location name for header display
+export async function getShortLocationName(lat: number, lon: number): Promise<string> {
+  try {
+    const response = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1`
+    );
+    
+    if (!response.ok) {
+      throw new Error('Failed to fetch address');
+    }
+    
+    const data = await response.json();
+    
+    if (data.address) {
+      // Prioritize neighborhood/suburb and city for a concise display
+      if (data.address.neighbourhood && (data.address.city || data.address.town)) {
+        return `${data.address.neighbourhood}, ${data.address.city || data.address.town}`;
+      }
+      if (data.address.suburb && (data.address.city || data.address.town)) {
+        return `${data.address.suburb}, ${data.address.city || data.address.town}`;
+      }
+      if (data.address.city || data.address.town || data.address.village) {
+        return data.address.city || data.address.town || data.address.village;
+      }
+      if (data.address.county) {
+        return data.address.county;
+      }
+    }
+    
+    // Fallback to a short version of display name
+    return data.display_name?.split(',').slice(0, 2).join(',') || 'Your Location';
+  } catch (error) {
+    console.error('Error getting short location name:', error);
+    return 'Your Location';
+  }
+}
+
 // Reverse geocoding to get address from coordinates
 export async function getAddressFromCoordinates(lat: number, lon: number): Promise<string> {
   try {
@@ -60,6 +97,22 @@ export async function getAddressFromCoordinates(lat: number, lon: number): Promi
     
     if (data.address) {
       const parts = [];
+      // For header display, prefer neighborhood and city for brevity
+      if (data.address.neighbourhood) parts.push(data.address.neighbourhood);
+      else if (data.address.suburb) parts.push(data.address.suburb);
+      
+      if (data.address.city || data.address.town || data.address.village) {
+        parts.push(data.address.city || data.address.town || data.address.village);
+      } else if (data.address.county) {
+        parts.push(data.address.county);
+      }
+      
+      // If we have good parts, use them, otherwise fallback to more detailed address
+      if (parts.length > 0) {
+        return parts.join(', ');
+      }
+      
+      // Fallback for detailed address
       if (data.address.house_number) parts.push(data.address.house_number);
       if (data.address.road) parts.push(data.address.road);
       if (data.address.neighbourhood) parts.push(data.address.neighbourhood);

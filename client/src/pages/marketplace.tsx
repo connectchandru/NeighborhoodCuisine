@@ -31,7 +31,7 @@ import {
   RotateCcw
 } from "lucide-react";
 import { z } from "zod";
-import { getCurrentLocation, calculateDistance, sortByDistance as sortDishesByDistance, getAddressFromCoordinates } from "@/lib/geolocation";
+import { getCurrentLocation, calculateDistance, sortByDistance as sortDishesByDistance, getAddressFromCoordinates, getShortLocationName } from "@/lib/geolocation";
 
 export default function Marketplace() {
   const [selectedDish, setSelectedDish] = useState<Dish | null>(null);
@@ -40,6 +40,7 @@ export default function Marketplace() {
   const [cuisineFilter, setCuisineFilter] = useState("all");
   const [priceFilter, setPriceFilter] = useState("all");
   const [userLocation, setUserLocation] = useState<{ lat: number; lon: number } | null>(null);
+  const [userLocationName, setUserLocationName] = useState<string>("Downtown Area");
   const [locationPermission, setLocationPermission] = useState<'granted' | 'denied' | 'prompt' | 'loading'>('prompt');
   const [sortByDistance, setSortByDistance] = useState(false);
   const { toast } = useToast();
@@ -54,10 +55,21 @@ export default function Marketplace() {
     try {
       setLocationPermission('loading');
       const position = await getCurrentLocation();
-      setUserLocation({
+      const coords = {
         lat: position.coords.latitude,
         lon: position.coords.longitude
-      });
+      };
+      setUserLocation(coords);
+      
+      // Get short readable location name for header
+      try {
+        const locationName = await getShortLocationName(coords.lat, coords.lon);
+        setUserLocationName(locationName);
+      } catch (error) {
+        console.error('Failed to get location name:', error);
+        setUserLocationName("Your Location");
+      }
+      
       setLocationPermission('granted');
       
       toast({
@@ -289,8 +301,20 @@ export default function Marketplace() {
             </div>
             <div className="flex items-center space-x-4">
               <div className="hidden sm:flex items-center space-x-2 text-sm text-gray-600">
-                <MapPin className="h-4 w-4 text-primary" />
-                <span>Downtown Area</span>
+                <MapPin className={`h-4 w-4 ${locationPermission === 'granted' ? 'text-green-600' : 'text-primary'}`} />
+                <span className={locationPermission === 'loading' ? 'animate-pulse' : ''}>
+                  {locationPermission === 'loading' ? 'Locating...' : userLocationName}
+                </span>
+                {locationPermission === 'denied' && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={requestLocationPermission}
+                    className="h-6 px-2 text-xs"
+                  >
+                    Enable Location
+                  </Button>
+                )}
               </div>
               <div className="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center">
                 <User className="h-4 w-4 text-gray-600" />
