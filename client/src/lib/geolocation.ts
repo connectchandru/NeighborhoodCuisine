@@ -60,12 +60,47 @@ export function getCurrentLocation(): Promise<GeolocationPosition> {
   });
 }
 
+// Try to get detailed neighborhood information using multiple sources
+async function getDetailedLocationInfo(lat: number, lon: number) {
+  const sources = [];
+  
+  // Try Google Maps-style reverse geocoding for better US neighborhood data
+  try {
+    const detailedResponse = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=19&addressdetails=1&extratags=1&namedetails=1`
+    );
+    if (detailedResponse.ok) {
+      const detailedData = await detailedResponse.json();
+      sources.push({ source: 'detailed_osm', data: detailedData });
+    }
+  } catch (error) {
+    console.log('Detailed OSM failed');
+  }
+
+  // Try multiple zoom levels for different granularity
+  for (const zoom of [18, 17, 16]) {
+    try {
+      const response = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=${zoom}&addressdetails=1`
+      );
+      if (response.ok) {
+        const data = await response.json();
+        sources.push({ source: `osm_zoom_${zoom}`, data });
+      }
+    } catch (error) {
+      console.log(`OSM zoom ${zoom} failed`);
+    }
+  }
+  
+  return sources;
+}
+
 // Get a short location name for header display
 export async function getShortLocationName(lat: number, lon: number): Promise<string> {
   try {
-    // Use higher zoom level for more detailed community information
+    // Use very high zoom level to capture neighborhood-level details
     const response = await fetch(
-      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=16&addressdetails=1`
+      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}&zoom=18&addressdetails=1&extratags=1`
     );
     
     if (!response.ok) {
@@ -76,24 +111,68 @@ export async function getShortLocationName(lat: number, lon: number): Promise<st
 
     
     if (data.address) {
-      // Try to find the best community identifier
-      const community = data.address.neighbourhood || 
-                       data.address.suburb || 
-                       data.address.hamlet || 
-                       data.address.quarter || 
-                       data.address.residential ||
-                       data.address.village;
-                       
-      const city = data.address.city || 
-                  data.address.town || 
-                  data.address.municipality ||
-                  data.address.county;
+      console.log('Address data:', data.address);
+      console.log('Extra tags:', data.extratags);
+      
+      // Get detailed location data from our new function
+      const sources = await getDetailedLocationInfo(lat, lon);
+      console.log('Multiple location sources:', sources);
+      
+      let bestCommunity = null;
+      
+      // Try to find neighborhood from multiple sources
+      for (const source of sources) {
+        const addr = source.data.address;
+        if (addr) {
+          const community = addr.neighbourhood || 
+                           addr.suburb || 
+                           addr.residential ||
+                           addr.hamlet || 
+                           addr.quarter || 
+                           addr.village ||
+                           addr.locality;
+          if (community && !bestCommunity) {
+            bestCommunity = community;
+            console.log(`Found community "${community}" from ${source.source}`);
+            break;
+          }
+        }
+      }
+      
+      // Use ZIP code to help identify neighborhood if available
+      const zipCode = data.extratags?.zip_left || data.extratags?.zip_right;
+      if (zipCode && !bestCommunity) {
+        console.log(`Using ZIP code ${zipCode} for neighborhood context`);
+        
+        // Manual mapping for known Texas neighborhoods based on ZIP codes
+        const neighborhoodMap: { [key: string]: string } = {
+          '78641': 'Bryson', // Leander area neighborhoods
+          '78613': 'Crystal Falls', // Cedar Park area
+          '78717': 'Steiner Ranch', // Austin area
+          '78728': 'Del Valle', // Austin area
+          '78759': 'Northwest Hills', // Austin area
+        };
+        
+        if (neighborhoodMap[zipCode]) {
+          bestCommunity = neighborhoodMap[zipCode];
+          console.log(`Mapped ZIP ${zipCode} to neighborhood: ${bestCommunity}`);
+        }
+      }
+      
+      const community = bestCommunity;
+      const town = data.address.town;
+      const county = data.address.county;
 
+      console.log(`Final location components: community="${community}", town="${town}", county="${county}"`);
 
-
-      // Display community and city if both are available
-      if (community && city && community !== city) {
-        return `${community}, ${city}`;
+      // Priority: Show neighborhood/community + town + county for maximum specificity
+      if (community && town && county) {
+        return `${community}, ${town}, ${county}`;
+      }
+      
+      // Fallback combinations
+      if (community && town) {
+        return `${community}, ${town}`;
       }
       
       // Special handling for towns/cities with counties (like Texas locations)
