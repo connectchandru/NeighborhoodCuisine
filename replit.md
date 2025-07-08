@@ -100,6 +100,7 @@ Changelog:
 - July 07, 2025. Added seller ID and email fields with email-based duplicate prevention
 - July 07, 2025. Migrated from in-memory storage to PostgreSQL database
 - July 07, 2025. Implemented geolocation features with distance calculation, location capture, and proximity-based sorting
+- July 08, 2025. Enhanced location detection to show precise community and city/county information instead of hardcoded "Downtown Area" text
 ```
 
 ## User Preferences

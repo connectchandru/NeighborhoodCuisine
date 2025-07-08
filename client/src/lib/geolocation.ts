@@ -57,7 +57,7 @@ export async function getShortLocationName(lat: number, lon: number): Promise<st
     }
     
     const data = await response.json();
-    console.log('Short location address data:', data.address); // Debug info
+
     
     if (data.address) {
       // Try to find the best community identifier
@@ -73,7 +73,7 @@ export async function getShortLocationName(lat: number, lon: number): Promise<st
                   data.address.municipality ||
                   data.address.county;
 
-      console.log('Community:', community, 'City:', city); // Debug info
+
 
       // Display community and city if both are available
       if (community && city && community !== city) {

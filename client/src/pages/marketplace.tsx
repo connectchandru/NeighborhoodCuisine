@@ -40,7 +40,7 @@ export default function Marketplace() {
   const [cuisineFilter, setCuisineFilter] = useState("all");
   const [priceFilter, setPriceFilter] = useState("all");
   const [userLocation, setUserLocation] = useState<{ lat: number; lon: number } | null>(null);
-  const [userLocationName, setUserLocationName] = useState<string>("Downtown Area");
+  const [userLocationName, setUserLocationName] = useState<string>("Your Location");
   const [locationPermission, setLocationPermission] = useState<'granted' | 'denied' | 'prompt' | 'loading'>('prompt');
   const [sortByDistance, setSortByDistance] = useState(false);
   const { toast } = useToast();
@@ -65,7 +65,7 @@ export default function Marketplace() {
       try {
         const locationName = await getShortLocationName(coords.lat, coords.lon);
         setUserLocationName(locationName);
-        console.log('Location detected:', locationName); // Debug info
+
       } catch (error) {
         console.error('Failed to get location name:', error);
         setUserLocationName("Your Location");
@@ -80,6 +80,7 @@ export default function Marketplace() {
       });
     } catch (error) {
       setLocationPermission('denied');
+      setUserLocationName("Location Access Needed");
       console.error('Location permission denied:', error);
     }
   };
@@ -160,7 +161,7 @@ export default function Marketplace() {
       totalPortions: 5,
       cuisine: "",
       chefName: "",
-      chefLocation: "Downtown Area",
+      chefLocation: userLocationName !== "Your Location" && userLocationName !== "Location Access Needed" ? userLocationName : "",
       latitude: undefined,
       longitude: undefined,
       sellerId: "",
