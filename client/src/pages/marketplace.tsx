@@ -54,6 +54,26 @@ export default function Marketplace() {
   const requestLocationPermission = async () => {
     try {
       setLocationPermission('loading');
+      
+      // Check if geolocation is supported
+      if (!navigator.geolocation) {
+        throw new Error('Geolocation is not supported by this browser');
+      }
+
+      // First check the permission state if available
+      if ('permissions' in navigator) {
+        try {
+          const permission = await navigator.permissions.query({ name: 'geolocation' });
+          console.log('Permission state:', permission.state);
+          
+          if (permission.state === 'denied') {
+            throw new Error('Geolocation permission is denied. Please enable location access in your browser settings.');
+          }
+        } catch (permError) {
+          console.log('Permission API not fully supported, proceeding with location request');
+        }
+      }
+
       const position = await getCurrentLocation();
       const coords = {
         lat: position.coords.latitude,
@@ -65,7 +85,6 @@ export default function Marketplace() {
       try {
         const locationName = await getShortLocationName(coords.lat, coords.lon);
         setUserLocationName(locationName);
-
       } catch (error) {
         console.error('Failed to get location name:', error);
         setUserLocationName("Your Location");
@@ -82,6 +101,14 @@ export default function Marketplace() {
       setLocationPermission('denied');
       setUserLocationName("Location Access Needed");
       console.error('Location permission denied:', error);
+      
+      // Show helpful error message to user
+      toast({
+        title: "Location access needed",
+        description: "Please enable location in your browser settings and refresh the page",
+        duration: 5000,
+        variant: "destructive"
+      });
     }
   };
 
@@ -308,14 +335,20 @@ export default function Marketplace() {
                   {locationPermission === 'loading' ? 'Locating...' : userLocationName}
                 </span>
                 {locationPermission === 'denied' && (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={requestLocationPermission}
-                    className="h-6 px-2 text-xs"
-                  >
-                    Enable Location
-                  </Button>
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={requestLocationPermission}
+                      className="h-6 px-2 text-xs hover:bg-primary/10"
+                      title="Click to request location access"
+                    >
+                      🔄 Try Again
+                    </Button>
+                    <span className="text-xs text-gray-500">
+                      or enable location in browser settings
+                    </span>
+                  </>
                 )}
               </div>
               <div className="w-8 h-8 bg-gray-300 rounded-full flex items-center justify-center">

@@ -32,12 +32,28 @@ export function getCurrentLocation(): Promise<GeolocationPosition> {
       return;
     }
 
+    // First try with high accuracy
     navigator.geolocation.getCurrentPosition(
       resolve,
-      reject,
+      (error) => {
+        console.log('High accuracy failed, trying with lower accuracy:', error);
+        // If high accuracy fails, try with lower accuracy settings
+        navigator.geolocation.getCurrentPosition(
+          resolve,
+          (secondError) => {
+            console.error('Both location attempts failed:', secondError);
+            reject(secondError);
+          },
+          {
+            enableHighAccuracy: false,
+            timeout: 15000,
+            maximumAge: 600000 // 10 minutes
+          }
+        );
+      },
       {
         enableHighAccuracy: true,
-        timeout: 10000,
+        timeout: 8000,
         maximumAge: 300000 // 5 minutes
       }
     );
